@@ -144,6 +144,51 @@ total_gb: 51
 
 For the cache approach, Gigabit is perfectly adequate — speed only matters during the initial sync, not during production.
 
+## Remote Access: Sync From Anywhere
+
+The cache-and-purge approach works identically over the internet — not just on the local network. With a VPN tunnel to the Pi, rsync runs the same scripts, just routed remotely.
+
+### WireGuard (Recommended)
+
+- Direct encrypted tunnel between Mac and Pi, minimal overhead
+- Built into the Linux kernel — runs natively on Pi with negligible CPU cost
+- rsync works identically over it — same scripts, same commands
+- No middleman, lowest possible latency for a point-to-point connection
+- Easy to set up: one config file on each end
+
+### Cloudflare Tunnel (Alternative)
+
+- Routes traffic through Cloudflare's network — adds latency
+- Better suited for exposing web services than bulk file transfers
+- Free tier has fair-use bandwidth policies that could be a concern for large syncs
+- More moving parts for no real benefit in this use case
+
+### Remote Sync Times
+
+The bottleneck when away from home is the Pi's **upload speed** (your home internet upstream):
+
+| Connection | Upload Speed | 20 GB First Sync | Subsequent rsync |
+|---|---|---|---|
+| Local Gigabit | ~110 MB/s | ~3 min | Seconds |
+| FTTP (UK, good) | ~6-12 MB/s | 28-55 min | Seconds |
+| FTTC (UK, typical) | ~1.2-2.5 MB/s | 2-4 hours | Seconds |
+
+**Key insight:** After the first sync, rsync only transfers deltas. Day-to-day remote syncs are near-instant even over slow connections. The initial sync is the only painful one — start it when you open the laptop, and it's done by the time you've set up.
+
+### Planned Config (Remote)
+
+```yaml
+# config.yaml — remote section
+remote:
+  method: wireguard              # wireguard or cloudflare
+  wireguard:
+    interface: wg0
+    pi_endpoint: home.example.com:51820
+    pi_internal_ip: 10.0.0.2     # Pi's WireGuard address
+```
+
+When connected via WireGuard, the sync script uses the Pi's WireGuard IP instead of the LAN hostname. Everything else stays the same.
+
 ## DAW Integration Notes
 
 ### Kontakt
